@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手绘心情收集瓶 - 24级动画二班团支部</title>
+    <style>
+        :root {
+            --primary-color: #ffb7c5;
+            --bg-color: #fdf6f0;
+            --glass-color: rgba(255, 255, 255, 0.45);
+            --border-color: #e0d5cd;
+            --guide-color: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            color: #5d5d5d;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            gap: 50px;
+            max-width: 1400px;
+            width: 95%;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        @media (max-width: 1150px) {
+            .main-container {
+                flex-direction: column;
+                align-items: center;
+                padding-top: 20px;
+                overflow-y: auto;
+            }
+        }
+
+        /* 左侧画板 */
+        .sketch-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            background: white;
+            padding: 30px;
+            border-radius: 50px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.06);
+            border: 5px solid #fff;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.04);
+            overflow: hidden;
+            border: 3px dashed var(--border-color);
+            cursor: crosshair;
+        }
+
+        #drawingCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
+
+        .face-base {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fffaf5;
+            z-index: 1;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .guide-lines {
+            width: 80%;
+            height: 80%;
+            stroke: var(--guide-color);
+            stroke-width: 1.5;
+            stroke-dasharray: 4;
+            fill: none;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            max-width: 320px;
+        }
+
+        .tool-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 25px;
+            background: #f0f0f0;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            color: #666;
+        }
+
+        .tool-btn:hover { background: #e8e8e8; }
+        .tool-btn.active { background: var(--primary-color); color: white; box-shadow: 0 4px 10px rgba(255,183,197,0.4); }
+
+        .save-btn {
+            background: #a8e6cf;
+            color: #2d5a4a;
+            font-weight: bold;
+            padding: 12px 40px;
+            border-radius: 35px;
+            font-size: 18px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin-top: 10px;
+        }
+        .save-btn:hover { background: #96d7be; transform: scale(1.05); }
+
+        /* 瓶子整体物理效果容器 */
+        .bottle-section {
+            position: relative;
+            width: 500px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 摇晃包装器 */
+        .bottle-shaker {
+            transform-origin: top center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: grab;
+            will-change: transform;
+        }
+
+        .bottle-shaker:active {
+            cursor: grabbing;
+        }
+
+        .bottle-cap {
+            width: 150px;
+            height: 35px;
+            background: #b88a5d;
+            border-radius: 12px 12px 6px 6px;
+            margin-bottom: -2px;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .bottle-neck {
+            width: 170px;
+            height: 45px;
+            background: var(--glass-color);
+            border: 6px solid rgba(255, 255, 255, 0.9);
+            border-bottom: none;
+            border-radius: 35px 35px 0 0;
+            z-index: 5;
+        }
+
+        .glass-bottle {
+            position: relative;
+            width: 420px;
+            height: 460px;
+            background: var(--glass-color);
+            border: 6px solid rgba(255, 255, 255, 0.9);
+            border-radius: 80px 80px 140px 140px;
+            box-shadow: 
+                inset 0 30px 60px rgba(255, 255, 255, 0.6),
+                inset -20px -20px 40px rgba(0, 0, 0, 0.03),
+                0 30px 50px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(5px);
+            overflow: hidden;
+            margin-top: -6px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        /* 堆叠区域 */
+        #faceStorage {
+            width: 95%;
+            height: 85%;
+            display: flex;
+            flex-wrap: wrap-reverse;
+            align-content: flex-start;
+            justify-content: center;
+            padding: 25px;
+            gap: 4px;
+            pointer-events: none;
+        }
+
+        .stored-face {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: white;
+            background-size: cover;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+            position: relative;
+            will-change: transform;
+            animation: pop-bounce 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            overflow: hidden;
+        }
+
+        @keyframes pop-bounce {
+            0% { transform: scale(0.4) translateY(-300px); opacity: 0; }
+            60% { transform: scale(1.1) translateY(0); opacity: 1; }
+            80% { transform: scale(0.9) translateY(-10px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+
+        /* 晕眩图层 */
+        .dizzy-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fffaf5;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            gap: 5px;
+        }
+
+        .dizzy-overlay.active {
+            opacity: 1;
+        }
+
+        .dizzy-eyes {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4a4a4a;
+            letter-spacing: 2px;
+        }
+
+        .dizzy-mouth {
+            width: 14px;
+            height: 14px;
+            border: 2.5px solid #4a4a4a;
+            border-radius: 50%;
+            margin-top: -2px;
+        }
+
+        .blink-overlay {
+            position: absolute;
+            top: 25%;
+            left: 20%;
+            width: 60%;
+            height: 25%;
+            background: #fffaf5;
+            opacity: 0;
+            animation: blink 6s infinite;
+            border-radius: 50%;
+        }
+
+        @keyframes blink {
+            0%, 92%, 100% { opacity: 0; }
+            95%, 97% { opacity: 1; }
+        }
+
+        .bottle-info {
+            margin-top: 25px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .capacity-bar {
+            width: 280px;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin: 10px auto;
+            overflow: hidden;
+            border: 2px solid #fff;
+        }
+
+        #fillLevel {
+            height: 100%;
+            width: 0%;
+            background: #a8e6cf;
+            transition: width 0.7s ease-out;
+        }
+
+        .reset-btn {
+            margin-top: 15px;
+            background: #ffb7b7;
+            color: #7d3c3c;
+            padding: 8px 22px;
+            border-radius: 18px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover { background: #ff8b94; color: white; }
+
+        .physics-hint {
+            font-size: 0.8rem;
+            color: #ccc;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .title-group h1 { font-size: 1.4rem; margin: 0; color: #555; }
+        .title-group p { font-size: 0.85rem; margin: 5px 0; color: #aaa; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="sketch-section">
+        <div class="title-group">
+            <h1>24级动画二班团支部心情画板</h1>
+            <p>描绘此刻的奇思妙想</p>
+        </div>
+        
+        <div class="canvas-wrapper" id="canvasContainer">
+            <div class="face-base">
+                <svg class="guide-lines" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="48" stroke-dasharray="2,2" />
+                    <path d="M25 32 Q35 28 42 32" />
+                    <path d="M58 32 Q65 28 75 32" />
+                    <circle cx="33" cy="42" r="6" />
+                    <circle cx="67" cy="42" r="6" />
+                    <path d="M47 55 Q50 52 53 55" />
+                    <path d="M35 70 Q50 80 65 70" />
+                    <circle cx="22" cy="55" r="5" opacity="0.4" />
+                    <circle cx="78" cy="55" r="5" opacity="0.4" />
+                </svg>
+            </div>
+            <canvas id="drawingCanvas" width="320" height="320"></canvas>
+        </div>
+
+        <div class="toolbar">
+            <input type="color" id="colorPicker" value="#4a4a4a" title="心情颜色">
+            <button class="tool-btn active" id="brushTool" onclick="setTool('brush')">🖌️ 画笔</button>
+            <button class="tool-btn" id="eraserTool" onclick="setTool('eraser')">🧼 橡皮</button>
+            <button class="tool-btn" onclick="clearCanvas()">🌀 重置</button>
+            <select id="lineWidth" class="tool-btn">
+                <option value="4">细线</option>
+                <option value="8" selected>常规</option>
+                <option value="15">粗体</option>
+            </select>
+        </div>
+
+        <button class="save-btn" onclick="saveToBottle()">收纳这个心情</button>
+    </div>
+
+    <div class="bottle-section">
+        <div class="bottle-shaker" id="shaker">
+            <div class="bottle-cap"></div>
+            <div class="bottle-neck"></div>
+            <div class="glass-bottle">
+                <div id="faceStorage"></div>
+            </div>
+        </div>
+        
+        <div class="bottle-info">
+            <div class="capacity-bar"><div id="fillLevel"></div></div>
+            <small id="statusText">这个大瓶子可以装下很多心情喔~</small>
+            <div class="physics-hint">左右拖拽瓶子或摇晃手机</div>
+            <button class="reset-btn" onclick="resetBottle()">清空收集瓶</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+    const storage = document.getElementById('faceStorage');
+    const fillLevel = document.getElementById('fillLevel');
+    const statusText = document.getElementById('statusText');
+    const shaker = document.getElementById('shaker');
+    
+    let isDrawing = false;
+    let currentTool = 'brush';
+    let facesCount = 0;
+    const MAX_FACES = 40;
+
+    // 物理状态
+    let rotation = 0;
+    let bottleVelocity = 0;
+    let isDragging = false;
+    let lastMouseX = 0;
+    const faceObjects = []; 
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    function getCoordinates(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+        const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        isDrawing = true;
+        const coords = getCoordinates(e);
+        ctx.beginPath();
+        ctx.moveTo(coords.x, coords.y);
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (!isDrawing) return;
+        const coords = getCoordinates(e);
+        ctx.lineWidth = document.getElementById('lineWidth').value;
+        ctx.strokeStyle = currentTool === 'eraser' ? '#fffaf5' : document.getElementById('colorPicker').value;
+        ctx.lineTo(coords.x, coords.y);
+        ctx.stroke();
+    });
+
+    window.addEventListener('mouseup', () => isDrawing = false);
+    
+    canvas.addEventListener('touchstart', (e) => {
+        isDrawing = true;
+        const coords = getCoordinates(e);
+        ctx.beginPath();
+        ctx.moveTo(coords.x, coords.y);
+        e.preventDefault();
+    }, {passive: false});
+
+    canvas.addEventListener('touchmove', (e) => {
+        if (!isDrawing) return;
+        const coords = getCoordinates(e);
+        ctx.lineWidth = document.getElementById('lineWidth').value;
+        ctx.strokeStyle = currentTool === 'eraser' ? '#fffaf5' : document.getElementById('colorPicker').value;
+        ctx.lineTo(coords.x, coords.y);
+        ctx.stroke();
+        e.preventDefault();
+    }, {passive: false});
+
+    function setTool(tool) {
+        currentTool = tool;
+        document.getElementById('brushTool').classList.toggle('active', tool === 'brush');
+        document.getElementById('eraserTool').classList.toggle('active', tool === 'eraser');
+    }
+
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    function saveToBottle() {
+        if (facesCount >= MAX_FACES) return;
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = 320; tempCanvas.height = 320;
+        const tCtx = tempCanvas.getContext('2d');
+        tCtx.beginPath(); tCtx.arc(160, 160, 160, 0, Math.PI * 2);
+        tCtx.fillStyle = '#fffaf5'; tCtx.fill();
+        tCtx.drawImage(canvas, 0, 0);
+
+        const faceDiv = document.createElement('div');
+        faceDiv.className = 'stored-face';
+        faceDiv.style.backgroundImage = `url(${tempCanvas.toDataURL()})`;
+        
+        // 晕眩遮罩（更新结构，包含嘴巴）
+        const dizzy = document.createElement('div');
+        dizzy.className = 'dizzy-overlay';
+        dizzy.innerHTML = `
+            <div class="dizzy-eyes">@ @</div>
+            <div class="dizzy-mouth"></div>
+        `;
+        faceDiv.appendChild(dizzy);
+
+        // 眨眼遮罩
+        const blink = document.createElement('div');
+        blink.className = 'blink-overlay';
+        faceDiv.appendChild(blink);
+
+        storage.appendChild(faceDiv);
+        
+        // 物理对象初始化
+        faceObjects.push({
+            element: faceDiv,
+            dizzyElement: dizzy,
+            x: (Math.random() - 0.5) * 8, 
+            vx: 0, 
+            angle: (Math.random() - 0.5) * 15, 
+            va: 0, 
+            friction: 0.9 + Math.random() * 0.05,
+            rotFriction: 0.88,
+            isDizzy: false
+        });
+
+        facesCount++;
+        updateUI();
+        clearCanvas();
+    }
+
+    function updateUI() {
+        const percent = (facesCount / MAX_FACES) * 100;
+        fillLevel.style.width = percent + '%';
+        statusText.innerText = `已收集 ${facesCount} / ${MAX_FACES} 个心情`;
+    }
+
+    function resetBottle() {
+        storage.innerHTML = '';
+        faceObjects.length = 0;
+        facesCount = 0;
+        updateUI();
+    }
+
+    // --- 物理模拟 ---
+
+    shaker.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        lastMouseX = e.clientX;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastMouseX;
+        bottleVelocity += dx * 0.15;
+        lastMouseX = e.clientX;
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    shaker.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        lastMouseX = e.touches[0].clientX;
+    });
+    window.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        const dx = e.touches[0].clientX - lastMouseX;
+        bottleVelocity += dx * 0.15;
+        lastMouseX = e.touches[0].clientX;
+    });
+    window.addEventListener('touchend', () => isDragging = false);
+
+    if (window.DeviceMotionEvent) {
+        window.addEventListener('devicemotion', (e) => {
+            const acc = e.accelerationIncludingGravity;
+            if (acc && acc.x) {
+                if (Math.abs(acc.x) > 1.2) {
+                    bottleVelocity += acc.x * 0.6;
+                }
+            }
+        });
+    }
+
+    function physicsLoop() {
+        // 1. 瓶身摆动物理
+        bottleVelocity *= 0.94; 
+        rotation += bottleVelocity;
+        rotation *= 0.86; 
+        shaker.style.transform = `rotate(${rotation}deg)`;
+
+        // 2. 内部小球物理
+        faceObjects.forEach(obj => {
+            // 水平滑动
+            const gravityX = rotation * 0.3; 
+            const inertiaX = -bottleVelocity * 0.45; 
+            
+            obj.vx += (gravityX + inertiaX);
+            obj.vx *= obj.friction;
+            obj.x += obj.vx;
+
+            // 边缘反弹
+            const limit = 30; 
+            if (obj.x > limit) { 
+                obj.x = limit; obj.vx *= -0.3; 
+                obj.va += obj.vx * 1.5; 
+            }
+            if (obj.x < -limit) { 
+                obj.x = -limit; obj.vx *= -0.3; 
+                obj.va += obj.vx * 1.5; 
+            }
+
+            // 旋转模拟
+            const rotFactor = -bottleVelocity * 0.6; 
+            obj.va += rotFactor + (obj.vx * 0.2); 
+            obj.va *= obj.rotFriction; 
+            obj.angle += obj.va;
+
+            // 晕眩状态检测 (当旋转速度过快或位移剧烈时)
+            const motionStress = Math.abs(obj.va) + Math.abs(obj.vx) * 0.1;
+            if (motionStress > 2.5) {
+                if (!obj.isDizzy) {
+                    obj.isDizzy = true;
+                    obj.dizzyElement.classList.add('active');
+                }
+            } else if (motionStress < 0.5) {
+                if (obj.isDizzy) {
+                    obj.isDizzy = false;
+                    obj.dizzyElement.classList.remove('active');
+                }
+            }
+
+            // 最终位置应用
+            const bounceY = Math.abs(obj.vx) * 0.12; 
+            obj.element.style.transform = `translate(${obj.x}px, ${-bounceY}px) rotate(${obj.angle}deg)`;
+        });
+
+        requestAnimationFrame(physicsLoop);
+    }
+
+    physicsLoop();
+
+</script>
+
+</body>
+</html>
